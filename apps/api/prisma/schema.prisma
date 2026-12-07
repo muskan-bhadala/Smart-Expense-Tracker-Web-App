@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String        @id @default(cuid())
+  email      String        @unique
+  password   String
+  name       String?
+  currency   String        @default("INR")
+  createdAt  DateTime      @default(now())
+  categories Category[]
+  txns       Transaction[]
+  budgets    Budget[]
+  recurring  RecurringRule[]
+}
+
+model Category {
+  id        String        @id @default(cuid())
+  name      String
+  type      String        @default("EXPENSE")
+  icon      String?
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  txns      Transaction[]
+  budgets   Budget[]
+  @@unique([userId, name, type])
+}
+
+model Transaction {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount      Float
+  currency    String    @default("INR")
+  amountBase  Float
+  type        String    @default("EXPENSE")
+  description String?
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  date        DateTime
+  source      String    @default("manual")
+  recurringId String?
+  createdAt   DateTime  @default(now())
+  @@index([userId, date])
+}
+
+model Budget {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  period     String    @default("monthly")
+  amount     Float
+  currency   String    @default("INR")
+  startOn    DateTime
+  createdAt  DateTime  @default(now())
+}
+
+model RecurringRule {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pattern     String   @default("monthly:1")
+  amount      Float
+  currency    String   @default("INR")
+  type        String   @default("EXPENSE")
+  categoryId  String?
+  description String?
+  nextRun     DateTime
+  active      Boolean  @default(true)
+}
